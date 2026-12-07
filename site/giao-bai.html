@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giao bài về nhà – Giảng Dạy</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="site.css?v=__V__">
+</head>
+<body>
+<div id="nav"></div>
+<div class="wrap">
+  <div class="panelw" id="pLogin" style="display:none">
+    <h2>Giao bài về nhà</h2>
+    <p class="hint">Cô gửi đường link hoặc mã QR vào nhóm Zalo phụ huynh. Học sinh làm bài trên điện thoại/máy tính ở nhà, làm xong tự nộp, cô xem điểm từng bạn ở trang này.</p>
+    <p style="margin-top:10px"><a class="btn" href="tai-khoan.html">Đăng nhập để giao bài</a></p>
+  </div>
+
+  <div class="panelw" id="pNew" style="display:none">
+    <h2>Tạo bài mới</h2>
+    <div class="row">
+      <div><label class="f" for="src">Lấy câu hỏi từ</label><select class="t" id="src"></select></div>
+      <div style="flex:none;min-width:120px"><label class="f" for="n">Số câu</label><select class="t" id="n"><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="0">Tất cả</option></select></div>
+    </div>
+    <div class="row">
+      <div><label class="f" for="title">Tên bài (học sinh sẽ thấy)</label><input class="t" id="title" maxlength="80" placeholder="Ví dụ: Bài về nhà Toán – tuần 12"></div>
+      <div><label class="f" for="due">Hạn nộp (không bắt buộc)</label><input class="t" id="due" type="datetime-local"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><div style="flex:none"><button class="btn" id="btnCreate">Tạo link giao bài</button></div></div>
+    <div class="msg" id="cMsg"></div>
+    <div class="box hide" id="made">
+      <div class="qr"><img id="qrImg" alt="Mã QR bài về nhà"><div style="flex:1;min-width:240px">
+        <p class="mut">Mã bài</p><div class="code" id="mCode"></div>
+        <p class="mut" style="margin-top:6px">Đường link</p><div class="linkbox" id="mUrl"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="btnCopy">Chép tin nhắn gửi Zalo</button><a class="btn ghost sm" id="btnQr" download>Tải ảnh QR</a><a class="btn ghost sm" id="btnTry" target="_blank">Làm thử</a></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="panelw" id="pList" style="display:none">
+    <h2>Bài đã giao</h2>
+    <div id="list"></div>
+  </div>
+
+  <div class="panelw hide" id="pRes">
+    <div class="row" style="align-items:center"><h2 style="flex:1;margin:0" id="rTitle"></h2><div style="flex:none" class="noprint"><button class="btn ghost sm" id="btnCsv">Tải bảng điểm (Excel)</button> <button class="btn ghost sm" id="btnPrint">In</button></div></div>
+    <p class="hint" id="rInfo"></p>
+    <div id="rBody"></div>
+    <div id="rWrong"></div>
+  </div>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script src="common.js?v=__V__"></script>
+<script src="banks/toan.js?v=__V__"></script>
+<script src="banks/tieng-viet.js?v=__V__"></script>
+<script src="banks/tieng-anh.js?v=__V__"></script>
+<script src="banks/khoa-hoc.js?v=__V__"></script>
+<script src="banks/lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/dao-duc.js?v=__V__"></script>
+<script src="banks/hinh-tieng-anh.js?v=__V__"></script>
+<script src="banks/hinh-khoa-hoc.js?v=__V__"></script>
+<script src="banks/hinh-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/sort-toan.js?v=__V__"></script>
+<script src="banks/sort-tieng-viet.js?v=__V__"></script>
+<script src="banks/sort-tieng-anh.js?v=__V__"></script>
+<script src="banks/sort-khoa-hoc.js?v=__V__"></script>
+<script src="banks/sort-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/sort-dao-duc.js?v=__V__"></script>
+<script src="banks/pairs-toan.js?v=__V__"></script>
+<script src="banks/pairs-tieng-viet.js?v=__V__"></script>
+<script src="banks/pairs-tieng-anh.js?v=__V__"></script>
+<script src="banks/pairs-khoa-hoc.js?v=__V__"></script>
+<script src="banks/pairs-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/pairs-dao-duc.js?v=__V__"></script>
+<script>
+document.getElementById('nav').innerHTML = topNav('giao');
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const KN = { quiz: 'Chém đáp án', sort: 'Phân loại', pairs: 'Ghép đôi' };
+// Mọi nguồn câu hỏi: bộ đề của cô trước, rồi kho có sẵn
+function sources() {
+  const out = [];
+  for (const s of Custom.all()) out.push({ key: 'co:' + s.id, label: `★ ${s.name} (${(subjectById(s.mon) || {}).name}, ${KN[s.kind]})`, mon: s.mon, kind: s.kind, get: () => s });
+  for (const sub of SUBJECTS) {
+    for (const l of lessonsOf(sub.id).filter(l => !l.custom && !l.review)) out.push({ key: `quiz:${sub.id}:${l.id}`, label: `${sub.name} · ${KN.quiz} · ${l.name}`, mon: sub.id, kind: 'quiz', get: () => l });
+    for (const k of ['sort', 'pairs']) for (const s of setsOf(k, sub.id).filter(s => !s.custom)) out.push({ key: `${k}:${sub.id}:${s.id}`, label: `${sub.name} · ${KN[k]} · ${s.name}`, mon: sub.id, kind: k, get: () => s });
+  }
+  return out;
+}
+let SRC = [];
+function fillSrc() {
+  SRC = sources();
+  const mine = SRC.filter(s => s.key.startsWith('co:')), rest = SRC.filter(s => !s.key.startsWith('co:'));
+  $('src').innerHTML = (mine.length ? `<optgroup label="Bộ đề của cô">${mine.map(o => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join('')}</optgroup>` : '') +
+    SUBJECTS.map(sub => `<optgroup label="${esc(sub.name)}">${rest.filter(o => o.mon === sub.id).map(o => `<option value="${esc(o.key)}">${esc(o.label.replace(sub.name + ' · ', ''))}</option>`).join('')}</optgroup>`).join('');
+  const want = P.get('set'); if (want && SRC.find(s => s.key === 'co:' + want)) $('src').value = 'co:' + want;
+  onSrc();
+}
+function onSrc() {
+  const s = SRC.find(x => x.key === $('src').value); if (!s) return;
+  $('n').parentElement.style.display = s.kind === 'quiz' ? '' : 'none';
+  if (!$('title').dataset.touched) $('title').value = `${(subjectById(s.mon) || {}).name}: ${s.get().name}`.slice(0, 80);
+}
+$('src').onchange = onSrc; $('title').oninput = () => { $('title').dataset.touched = 1; };
+
+$('btnCreate').onclick = async () => {
+  const s = SRC.find(x => x.key === $('src').value), msg = $('cMsg'); if (!s) return;
+  const title = $('title').value.trim(); if (!title) { $('title').focus(); return; }
+  const src = s.get(); let payload, n = null;
+  if (s.kind === 'quiz') {
+    const want = +$('n').value;
+    const items = src.gen ? pickItems(src, want || 20) : (want ? shuffle(src.items).slice(0, want) : src.items);
+    payload = { items: items.map(it => ({ q: it.q, a: it.a, w: it.w, ...(it.img ? { img: /^(https?:|data:)/.test(it.img) ? it.img : new URL(it.img, location.href).href } : {}), ...(it.say ? { say: it.say } : {}), ...(it.credit ? { credit: it.credit } : {}) })) };
+    n = payload.items.length;
+  } else if (s.kind === 'sort') payload = { name: src.name, bins: src.bins, cards: src.cards };
+  else payload = { name: src.name, pairs: src.pairs };
+  const due = $('due').value ? new Date($('due').value).getTime() : null;
+  if (due && due < Date.now()) { msg.className = 'msg err'; msg.textContent = 'Hạn nộp đã qua.'; return; }
+  $('btnCreate').disabled = true; msg.className = 'msg'; msg.innerHTML = '<span class="spin sm"></span>Đang tạo…';
+  try {
+    const r = await Cloud.call('POST', '/api/assignments', { title, mon: s.mon, kind: s.kind, payload, due, n });
+    msg.textContent = ''; showMade(r.code, title, due); loadList();
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message; }
+  $('btnCreate').disabled = false;
+};
+function hwUrl(code) { return new URL('bai.html?ma=' + code, location.href).href; }
+function showMade(code, title, due) {
+  const url = hwUrl(code);
+  $('made').classList.remove('hide'); $('mCode').textContent = code; $('mUrl').textContent = url;
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const src = q.createDataURL(8, 16); $('qrImg').src = src; $('btnQr').href = src; $('btnQr').download = 'bai-' + code + '.png'; $('btnTry').href = url;
+  const dueTxt = due ? ` Hạn nộp: ${new Date(due).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}.` : '';
+  $('btnCopy').onclick = async () => {
+    const t = `Bài về nhà: ${title}.${dueTxt} Các con mở link sau, nhập họ tên rồi làm bài (làm xong tự nộp cho cô): ${url}`;
+    try { await navigator.clipboard.writeText(t); $('btnCopy').textContent = '✔ Đã chép, dán vào Zalo'; } catch (e) { prompt('Chép tin nhắn này:', t); }
+    setTimeout(() => $('btnCopy').textContent = 'Chép tin nhắn gửi Zalo', 2000);
+  };
+  $('made').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function loadList() {
+  try {
+    const r = await Cloud.call('GET', '/api/assignments'), l = r.items || [];
+    $('list').innerHTML = l.length ? `<table class="tb"><tr><th>Bài</th><th>Môn</th><th>Mã</th><th>Hạn nộp</th><th>Lượt nộp</th><th></th></tr>${l.map(a => {
+      const over = a.closed || (a.due && Date.now() > a.due);
+      return `<tr><td><b>${esc(a.title)}</b><br><small class="mut">${KN[a.kind]} · giao ${new Date(a.created_at).toLocaleDateString('vi-VN')}</small></td><td>${esc((subjectById(a.mon) || {}).name || a.mon)}</td><td><b>${a.code}</b></td>
+        <td>${a.due ? new Date(a.due).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '–'}${over ? '<br><small style="color:#c0392b">đã đóng</small>' : ''}</td><td><b>${a.n_results}</b></td>
+        <td style="white-space:nowrap"><button class="btn sm" data-res="${a.code}">Xem điểm</button> <button class="tiny" data-link="${a.code}" data-title="${esc(a.title)}" data-due="${a.due || ''}">Link/QR</button> <button class="tiny" data-close="${a.code}">${a.closed ? 'Mở lại' : 'Đóng'}</button> <button class="tiny" data-del="${a.code}">Xoá</button></td></tr>`;
+    }).join('')}</table>` : '<p class="hint">Chưa giao bài nào.</p>';
+  } catch (e) { $('list').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
+}
+$('list').onclick = async e => {
+  const d = e.target.dataset;
+  if (d.res) showRes(d.res);
+  if (d.link) showMade(d.link, d.title, d.due ? +d.due : null);
+  if (d.close) { await Cloud.call('POST', `/api/assignments/${d.close}/close`, {}); loadList(); }
+  if (d.del && confirm('Xoá bài này cùng toàn bộ bài nộp?')) { await Cloud.call('DELETE', `/api/assignments/${d.del}`); $('pRes').classList.add('hide'); loadList(); }
+};
+let lastRes = null;
+async function showRes(code) {
+  $('pRes').classList.remove('hide'); $('rBody').innerHTML = '<span class="spin sm"></span>Đang tải…'; $('rWrong').innerHTML = '';
+  const r = await Cloud.call('GET', `/api/assignments/${code}/results`); lastRes = r;
+  const a = r.assignment, res = r.results || [];
+  $('rTitle').textContent = a.title;
+  // mỗi bạn: lần nộp điểm cao nhất + số lần làm
+  const by = {};
+  for (const x of res) { const k = x.student.trim().toLowerCase(); const b = by[k] = by[k] || { name: x.student, best: null, n: 0, last: 0 }; b.n++; b.last = Math.max(b.last, x.at); if (!b.best || x.score > b.best.score) b.best = x; }
+  const rows = Object.values(by).sort((p, q) => q.best.score - p.best.score);
+  $('rInfo').textContent = `${rows.length} học sinh đã nộp, ${res.length} lượt. Mỗi bạn lấy lần điểm cao nhất.`;
+  $('rBody').innerHTML = rows.length ? `<table class="tb"><tr><th>#</th><th>Học sinh</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Số lần làm</th><th>Nộp lúc</th></tr>${rows.map((b, i) => `<tr><td>${i + 1}</td><td><b>${esc(b.name)}</b></td><td><b>${b.best.score}</b></td><td>${b.best.correct}/${b.best.total}</td><td>${Math.floor(b.best.seconds / 60)}′${String(b.best.seconds % 60).padStart(2, '0')}″</td><td>${b.n}</td><td>${new Date(b.last).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</td></tr>`).join('')}</table>` : '<p class="hint">Chưa có bạn nào nộp.</p>';
+  // câu sai nhiều nhất (theo lần làm đầu của mỗi bạn)
+  const cnt = {};
+  for (const b of Object.values(by)) { const first = res.filter(x => x.student.trim().toLowerCase() === b.name.trim().toLowerCase()).sort((p, q) => p.at - q.at)[0]; for (const w of first.wrong || []) cnt[w] = (cnt[w] || 0) + 1; }
+  const top = Object.entries(cnt).sort((p, q) => q[1] - p[1]).slice(0, 10);
+  $('rWrong').innerHTML = top.length ? `<h3 style="margin-top:14px">Câu nhiều bạn sai (lần làm đầu)</h3><table class="tb">${top.map(([q, c]) => `<tr><td>${esc(q)}</td><td style="width:120px"><b style="color:#c0392b">${c}</b> bạn</td></tr>`).join('')}</table>` : '';
+  $('pRes').scrollIntoView({ behavior: 'smooth' });
+}
+$('btnPrint').onclick = () => print();
+$('btnCsv').onclick = () => {
+  if (!lastRes) return;
+  const csv = '\ufeffHọc sinh,Điểm,Đúng,Tổng,Giây,Nộp lúc\n' + lastRes.results.map(x => ['"' + x.student.replace(/"/g, '""') + '"', x.score, x.correct, x.total, x.seconds, new Date(x.at).toLocaleString('vi-VN')].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `ket-qua-${lastRes.assignment.code}.csv`; a.click();
+};
+
+function init() {
+  const inn = !!Cloud.token;
+  $('pLogin').style.display = inn ? 'none' : ''; $('pNew').style.display = $('pList').style.display = inn ? '' : 'none';
+  if (inn) { fillSrc(); loadList(); }
+}
+init(); addEventListener('gd-sync', () => { if (Cloud.token) fillSrc(); });
+</script>
+</body>
+</html>

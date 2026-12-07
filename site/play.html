@@ -28,13 +28,15 @@
   <a class="back" href="./">‹ Các môn</a>
   <h1 id="title">…</h1>
   <p class="sub" id="subt"></p>
+  <nav class="gtabs" id="gameTabs"></nav>
   <h3>1. Chọn bài</h3>
   <div class="chips" id="lessons"></div>
   <div class="opts">
     <div><h3>2. Số câu</h3><div class="seg" data-k="n"><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button></div></div>
     <div><h3>3. Tốc độ bay</h3><div class="seg" data-k="speed"><button data-v="slow">Chậm</button><button data-v="mid">Vừa</button><button data-v="fast">Nhanh</button></div></div>
-    <div><h3>4. Người chơi</h3><div class="seg" data-k="teams"><button data-v="1">1 người</button><button data-v="2">2 đội thi</button></div></div>
+    <div id="teamSeg"><h3>4. Chia đội</h3><div class="seg" data-k="teams"><button data-v="1">Không chia</button><button data-v="2">2 đội cùng lúc</button></div></div>
   </div>
+  <div id="turnBox"></div>
   <div class="go">
     <button id="btnTouch" class="btn big"><svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 14.6a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg>Chơi bằng cảm ứng / chuột</button>
     <button id="btnCam" class="btn big alt"><svg viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Chơi bằng tay qua camera</button>
@@ -65,6 +67,10 @@
 <script src="banks/khoa-hoc.js?v=__V__"></script>
 <script src="banks/lich-su-dia-ly.js?v=__V__"></script>
 <script src="banks/dao-duc.js?v=__V__"></script>
+<script src="banks/hinh-tieng-anh.js?v=__V__"></script>
+<script src="banks/hinh-khoa-hoc.js?v=__V__"></script>
+<script src="banks/hinh-lich-su-dia-ly.js?v=__V__"></script>
+<script src="turns.js?v=__V__"></script>
 <script type="module" src="quiz.js?v=__V__"></script>
 </body>
 </html>

@@ -4,8 +4,10 @@ import * as SFX from './audio.js?v=__V__';
 import { HandTracker } from './hand.js?v=__V__';
 
 const Q = new URLSearchParams(location.search);
-const MON = Q.get('mon') || 'toan';
-const SUBJ = subjectById(MON) || SUBJECTS[0];
+const HW = Q.get('hw');            // mã bài về nhà
+let HWA = null;                     // bài về nhà đã tải
+let MON = Q.get('mon') || 'toan';
+let SUBJ = subjectById(MON) || SUBJECTS[0];
 const cv = document.getElementById('cv'), cx = cv.getContext('2d');
 const video = document.getElementById('cam');
 const $ = id => document.getElementById(id);
@@ -42,10 +44,13 @@ function buildSetup() {
   lessons = lessonsOf(MON);
   const want = Q.get('bai') || localStorage.getItem('gd_lesson_' + MON);
   lessonId = (lessons.find(l => l.id === want) || lessons[0] || {}).id;
-  $('lessons').innerHTML = lessons.map(l => `<button data-id="${esc(l.id)}" class="${l.id === lessonId ? 'on' : ''}">${esc(l.name)}${l.custom ? '<span class="co">của cô</span>' : ''}</button>`).join('')
+  $('lessons').innerHTML = lessons.map(l => `<button data-id="${esc(l.id)}" class="${l.id === lessonId ? 'on' : ''}">${esc(l.name)}${l.custom ? '<span class="co">của cô</span>' : ''}${l.review ? '<span class="co">lớp hay sai</span>' : ''}</button>`).join('')
     || '<p>Môn này chưa có câu hỏi.</p>';
+  $('gameTabs').innerHTML = GAMES.map(g => `<a class="${g.id === 'quiz' ? 'on' : ''}" href="${g.url(MON)}">${g.name}</a>`).join('');
+  Turns.onChange = m => { $('teamSeg').style.opacity = m === 'off' ? 1 : 0.35; $('teamSeg').title = m === 'off' ? '' : 'Khi chơi theo lớp, mỗi lượt 1 bạn'; };
+  Turns.setupUI($('turnBox'));
   $('lessons').onclick = e => { const b = e.target.closest('button'); if (!b) return; lessonId = b.dataset.id; localStorage.setItem('gd_lesson_' + MON, lessonId); [...$('lessons').children].forEach(x => x.classList.toggle('on', x === b)); SFX.play('click'); };
-  document.querySelectorAll('.seg').forEach(seg => {
+  document.querySelectorAll('#setup .seg[data-k]').forEach(seg => {
     const k = seg.dataset.k;
     const sync = () => [...seg.children].forEach(b => b.classList.toggle('on', b.dataset.v === pref[k]));
     sync();
@@ -93,15 +98,47 @@ function makeBubble(txt, ok, area, lane, nLanes, delay, colIdx) {
   const b = { txt, lines, fs, ok, area: area.i, x, y: y0, vx: (Math.random() - 0.5) * laneW * 0.06, vy, hw, hh, delay, alive: true, launched: false, wob: Math.random() * 6, col: BUB_COLS[colIdx % BUB_COLS.length], glow: 0, fade: 0, hist: [] };
   S.bubs.push(b); return b;
 }
+function renderBar(i, it) {
+  const bar = $('qbar' + i); bar.classList.remove('reveal', 'frozen');
+  bar.querySelector('.qn').textContent = `Câu ${S.qi + 1}/${S.items.length}`;
+  bar.querySelector('.qt').textContent = it.q;
+  bar.querySelectorAll('.qimg,.qcred,.qsay').forEach(e => e.remove());
+  if (it.img) {
+    const im = document.createElement('img'); im.className = 'qimg'; im.src = it.img; im.alt = ''; bar.appendChild(im);
+    im.onload = () => { if (S.bubs.length) relayoutBubbles(); };
+    if (it.credit) { const c = document.createElement('div'); c.className = 'qcred'; c.textContent = 'Ảnh: ' + it.credit; bar.appendChild(c); }
+  }
+  if (it.say) { const b = document.createElement('button'); b.className = 'qsay'; b.textContent = 'Nghe lại'; b.onclick = e => { e.stopPropagation(); speak(it.say); }; bar.appendChild(b); }
+}
+// ảnh tải xong làm thanh câu hỏi cao lên: đẩy điểm bay cao nhất của bong bóng xuống cho khỏi che
+function relayoutBubbles() {
+  const top = qbarBottom();
+  for (const b of S.bubs) {
+    if (!b.alive || b.vy > 0) continue;
+    const minPeak = top + b.hh + MIN * 0.03, g = S.G;
+    const peak = b.y - (b.vy * b.vy) / (2 * g);
+    if (peak < minPeak) b.vy = -Math.sqrt(Math.max(0, 2 * g * (b.y - minPeak)));
+  }
+}
+let voices = [];
+function loadVoices() { try { voices = speechSynthesis.getVoices(); } catch (e) {} }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function speak(txt) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = 0.85;
+    const v = voices.find(v => /^en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft (Aria|Jenny|Zira)/i.test(v.name)) || voices.find(v => /^en[-_]US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
 function launchQuestion() {
   const it = S.items[S.qi];
   const opts = shuffle([{ t: it.a, ok: true }, ...it.w.map(t => ({ t, ok: false }))]);
   const colOff = Math.floor(Math.random() * BUB_COLS.length);
-  for (let i = 0; i < S.teams; i++) {
-    const bar = $('qbar' + i); bar.classList.remove('reveal', 'frozen');
-    bar.querySelector('.qn').textContent = `Câu ${S.qi + 1}/${S.items.length}`;
-    bar.querySelector('.qt').textContent = it.q;
-  }
+  for (let i = 0; i < S.teams; i++) renderBar(i, it);
+  if (it.say) speak(it.say);
   for (const a of S.areas) {
     a.state = 'live'; a.wrong = false; a.frozen = 0;
     const lanes = shuffle([...Array(opts.length).keys()]);
@@ -161,7 +198,8 @@ function choose(b, ang) {
     if (first && a.streak >= 3) popText(`Chuỗi ${a.streak} câu!`, b.x, b.y + b.hh + 20, '#ffe34d', 1);
     SFX.play('gold', 0.8); SFX.play('combo', 0.5, 1.2);
     confetti(b.x, b.y);
-    S.log.push({ q: it.q, a: it.a, ok: S.teams === 1 ? first : true, team: a.i });
+    S.log.push({ q: it.q, a: it.a, ok: S.teams === 1 ? first : true, team: a.i, qi: S.qi });
+    if (S.teams === 1) unitResult(it, first, pts);
     if (S.teams === 2) {
       const o = S.areas[1 - a.i]; if (o.state === 'live') o.state = 'lost';
       for (const x of S.bubs) if (x.alive) x.fade = 0.001;
@@ -318,10 +356,16 @@ const timers = [];
 function setTimeoutGame(fn, s) { timers.push({ t: S.t + s, fn }); }
 function show(id) { for (const p of ['setup', 'loading', 'over']) $(p).classList.toggle('hide', p !== id); }
 function center(html) { const c = $('center'); c.innerHTML = html || ''; c.classList.toggle('hide', !html); }
+function unitResult(it, ok, pts) {
+  if (!HW) Stats.record(S.lesson.mon || MON, it, ok);
+  Turns.unitDone(pts, ok, { mon: MON, game: 'quiz' });
+}
 function prepareRound() {
-  const L = lessons.find(l => l.id === lessonId) || lessons[0];
+  const L = HWA ? { id: 'hw', name: HWA.title, items: HWA.payload.items, mon: MON } : (lessons.find(l => l.id === lessonId) || lessons[0]);
   if (!L) { alert('Môn này chưa có câu hỏi.'); return false; }
-  S.lesson = L; S.teams = +pref.teams; S.G = H * SPEED[pref.speed];
+  S.lesson = L; S.teams = HW || Turns.pref.mode !== 'off' ? 1 : +pref.teams; S.G = H * SPEED[pref.speed];
+  if (HWA) pref.n = String(Math.min(HWA.n || 99, L.items.length));
+  S.t0play = 0;
   const n = +pref.n; let items = pickItems(L, n);
   while (items.length < n && !L.gen && L.items.length) items = items.concat(pickItems(L, n - items.length)); // bài ít câu thì lặp lại
   S.items = items.slice(0, n); S.qi = 0; S.log = []; S.bubs = []; S.areas = [];
@@ -346,13 +390,20 @@ function countdown() {
   setTimeoutGame(() => { center(''); startPlay(); }, 2.4);
 }
 function startPlay() {
-  S.scene = 'play'; $('hud').classList.remove('hide'); updateHud();
-  launchQuestion();
+  S.scene = 'play'; $('hud').classList.remove('hide'); updateHud(); S.t0play = S.t;
+  Turns.begin({ allow: !HW && S.teams === 1 });
+  goQuestion();
+}
+function goQuestion() {
+  if (Turns.needPick()) {
+    S.scene = 'pick'; $('hud').classList.add('hide');
+    Turns.beforeUnit().then(() => { S.scene = 'play'; $('hud').classList.remove('hide'); launchQuestion(); });
+  } else launchQuestion();
 }
 function nextQuestion() {
   S.nextT = null; S.bubs = []; S.qi++;
   if (S.qi >= S.items.length) return finish();
-  launchQuestion();
+  goQuestion();
 }
 function finish() {
   S.scene = 'over'; $('hud').classList.add('hide'); center('');
@@ -369,17 +420,29 @@ function finish() {
     S.areas.forEach((x, i) => html.push(`<div class="t${i}"><div class="big">${x.score}</div><div class="lab">${TEAM[i].name} · đúng ${S.log.filter(l => l.team === i).length} câu</div></div>`));
   }
   $('overScore').innerHTML = html.join('');
-  const missed = S.teams === 1 ? S.items.filter(it => !S.log.some(l => l.q === it.q && l.ok)) : S.items.filter(it => !S.log.some(l => l.q === it.q));
+  Turns.hideHud();
+  const missed = S.teams === 1 ? S.items.filter((it, i) => !S.log.some(l => l.qi === i && l.ok)) : S.items.filter((it, i) => !S.log.some(l => l.qi === i));
   $('review').innerHTML = missed.length
-    ? `<h4>Câu cần ôn lại (${missed.length})</h4>` + missed.map(it => `<div>${esc(it.q)} → <span class="a">${esc(it.a)}</span></div>`).join('')
+    ? `<h4>Câu cần ôn lại (${missed.length})</h4>` + missed.map(it => `<div>${it.img ? `<img src="${esc(it.img)}" alt="" style="height:40px;vertical-align:middle;border-radius:6px;margin-right:6px">` : ''}${esc(it.q)}${it.say ? ` <i>“${esc(it.say)}”</i>` : ''} → <span class="a">${esc(it.a)}</span></div>`).join('')
     : '<h4>Không sai câu nào. Tuyệt vời!</h4>';
+  $('review').insertAdjacentHTML('afterbegin', Turns.summaryHTML());
+  if (HW) { submitHomework(missed); $('btnSetup').classList.add('hide'); }
   show('over'); SFX.play('combo', 0.9, 0.9);
 }
 function updateHud() {
   $('sc0').querySelector('b').textContent = S.areas[0] ? S.areas[0].score : 0;
   if (S.areas[1]) $('sc1').querySelector('b').textContent = S.areas[1].score;
 }
-function toSetup() { S.scene = 'setup'; S.bubs = []; S.starter = null; S.check = null; timers.length = 0; $('hud').classList.add('hide'); $('checkBar').classList.add('hide'); center(''); buildSetup(); show('setup'); }
+async function submitHomework(missed) {
+  const ok = S.log.filter(l => l.ok).length, N = S.items.length;
+  const box = document.createElement('p'); box.className = 'note'; box.id = 'hwState'; box.textContent = 'Đang nộp bài…';
+  $('overScore').after(box);
+  try {
+    await Cloud.call('POST', `/api/a/${HW}/submit`, { student: localStorage.getItem('gd_student') || 'Học sinh', score: S.areas[0].score, correct: ok, total: N, seconds: Math.round(S.t - S.t0play), wrong: missed.map(it => (it.img || it.say) ? `${it.q} (${it.say || it.img.split('/').pop()}) → ${it.a}` : `${it.q} → ${it.a}`).slice(0, 50) }, { noauth: true });
+    box.innerHTML = '<b style="color:#1d9b62">Đã nộp bài cho cô.</b> Em có thể làm lại để được điểm cao hơn, cô xem được mọi lần nộp.';
+  } catch (e) { box.innerHTML = `<b style="color:#c0392b">Chưa nộp được:</b> ${esc(e.message)} <button class="btn sm" id="hwRetry">Nộp lại</button>`; $('hwRetry').onclick = () => { box.remove(); submitHomework(missed); }; }
+}
+function toSetup() { if (HW) { location.reload(); return; } S.scene = 'setup'; S.bubs = []; S.starter = null; S.check = null; timers.length = 0; Turns.active = false; Turns.hideHud(); const tw = $('turnWheel'); if (tw) tw.classList.add('hide'); $('hud').classList.add('hide'); $('checkBar').classList.add('hide'); center(''); buildSetup(); show('setup'); }
 
 $('btnTouch').onclick = () => { SFX.unlock(); SFX.play('click'); if (!prepareRound()) return; S.mode = 'touch'; readyScene(); };
 $('btnCam').onclick = () => { SFX.unlock(); SFX.play('click'); if (!prepareRound()) return; startCamera(); };
@@ -388,6 +451,7 @@ $('btnToTouch').onclick = () => { SFX.play('click'); S.mode = 'touch'; readyScen
 $('btnAgain').onclick = () => { SFX.play('click'); if (!prepareRound()) return; readyScene(); };
 $('btnSetup').onclick = () => { SFX.play('click'); toSetup(); };
 $('btnQuit').onclick = () => { SFX.play('click'); toSetup(); };
+window.SFXBeep = ok => SFX.play(ok ? 'gold' : 'click', ok ? 0.9 : 0.35, ok ? 1 : 1.4);
 const syncMute = () => { $('btnMute').textContent = SFX.muted ? 'Âm thanh: tắt' : 'Âm thanh: bật'; };
 $('btnMute').onclick = () => { SFX.toggleMute(); syncMute(); };
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { SFX.toggleMute(); syncMute(); } if (e.key === 'Escape' && S.scene !== 'setup') toSetup(); });
@@ -419,7 +483,7 @@ function step(dt) {
     if (S.areas.length && S.areas.every(a => a.state !== 'live')) {
       const it = S.items[S.qi];
       if (!S.log.some(l => l.q === it.q && l.qi === S.qi)) {
-        if (S.teams === 1) S.log.push({ q: it.q, a: it.a, ok: false, team: -1, qi: S.qi });
+        if (S.teams === 1) { S.log.push({ q: it.q, a: it.a, ok: false, team: -1, qi: S.qi }); unitResult(it, false, 0); }
       }
       for (let i = 0; i < S.teams; i++) { const bar = $('qbar' + i); bar.classList.add('reveal'); bar.querySelector('.qt').textContent = `Đáp án đúng: ${it.a}`; }
       SFX.play('miss', 0.5); S.nextT = S.t + 2.2;
@@ -555,7 +619,35 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
-resize(); buildSetup(); syncMute();
+resize(); syncMute();
+async function boot() {
+  if (!HW) { buildSetup(); addEventListener('gd-sync', () => { if (S.scene === 'setup') buildSetup(); }); return; }
+  // bài về nhà: tải đề, hỏi tên rồi chơi luôn bằng cảm ứng
+  $('setup').innerHTML = '<div class="spin"></div><p>Đang tải bài…</p>';
+  try { HWA = await Cloud.call('GET', '/api/a/' + encodeURIComponent(HW), undefined, { noauth: true }); }
+  catch (e) { $('setup').innerHTML = `<h2>Không mở được bài</h2><p class="sub">${esc(e.message)}</p><a class="btn" href="./">Về trang chủ</a>`; return; }
+  MON = HWA.mon; SUBJ = subjectById(MON) || SUBJECTS[0];
+  document.documentElement.style.setProperty('--c1', SUBJ.c1); bgCache = null;
+  document.title = HWA.title + ' – Bài về nhà';
+  const due = HWA.due ? new Date(HWA.due).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+  const closed = HWA.closed || (HWA.due && Date.now() > HWA.due);
+  $('setup').innerHTML = `<h1>${esc(HWA.title)}</h1><p class="sub">Bài về nhà · ${esc(SUBJ.name)} · cô ${esc(HWA.teacher || '')}</p>
+    <p class="hwmeta">${HWA.payload.items.length} câu · chém đáp án đúng${due ? ' · hạn nộp ' + due : ''}</p>
+    ${closed ? '<p class="sub" style="color:#c0392b"><b>Bài đã hết hạn nộp.</b> Em vẫn có thể làm để ôn tập.</p>' : ''}
+    <div class="hwbox"><label class="hwmeta" for="stName">Họ và tên của em</label><input id="stName" maxlength="40" autocomplete="name" placeholder="Ví dụ: Nguyễn Minh An" value="${esc(localStorage.getItem('gd_student') || '')}"></div>
+    <div class="seg" data-k="speed" style="margin-top:12px"><button data-v="slow">Chậm</button><button data-v="mid">Vừa</button><button data-v="fast">Nhanh</button></div>
+    <div class="go"><button id="btnHw" class="btn big">Bắt đầu làm bài ▸</button></div>
+    <p class="note">Chạm hoặc vuốt qua đáp án đúng. Làm xong bài sẽ tự nộp cho cô.</p>`;
+  const seg = $('setup').querySelector('.seg'); const sync = () => [...seg.children].forEach(b => b.classList.toggle('on', b.dataset.v === pref.speed)); sync();
+  seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; pref.speed = b.dataset.v; sync(); };
+  $('btnHw').onclick = () => {
+    const nm = $('stName').value.trim();
+    if (nm.length < 2) { $('stName').focus(); $('stName').style.borderColor = '#e05a4a'; return; }
+    localStorage.setItem('gd_student', nm);
+    SFX.unlock(); if (!prepareRound()) return; S.mode = 'touch'; readyScene();
+  };
+}
+boot();
 document.fonts.load(`800 40px 'Baloo 2'`, 'Đáp án').catch(() => {}).then(() => {
   if (!Q.has('manual')) requestAnimationFrame(frame); else draw();
   Object.assign(window.game, { draw, ready: true, prepareRound, readyScene, startPlay, pref });

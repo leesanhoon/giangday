@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lớp học – Giảng Dạy</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="site.css?v=__V__">
+</head>
+<body>
+<div id="nav"></div>
+<div class="wrap">
+  <div class="panelw" id="pBoard">
+    <div class="row" style="align-items:center">
+      <h2 style="flex:1;margin:0" id="bTitle">Bảng xếp hạng</h2>
+      <div style="flex:none" class="noprint"><select class="t" id="clsPick" style="width:auto"></select></div>
+    </div>
+    <div class="tabs noprint" id="range"><button data-v="week" class="on">Tuần này</button><button data-v="month">Tháng này</button><button data-v="all">Từ đầu</button></div>
+    <div class="tocards" id="toCards"></div>
+    <table class="tb" id="board"></table>
+    <div class="row noprint" style="margin-top:12px">
+      <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="btnPrint">In bảng xếp hạng</button>
+        <button class="btn ghost sm" id="btnCsv">Tải bảng điểm (Excel)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panelw" id="pWeak">
+    <h2>Câu cả lớp hay sai</h2>
+    <p class="hint">Máy ghi lại mỗi lần chơi “Chém đáp án” trên máy này (hoặc mọi máy nếu cô đăng nhập). Trong mỗi môn có bài <b>Ôn câu hay sai</b> khi đủ 3 câu.</p>
+    <div id="weak"></div>
+  </div>
+
+  <div class="panelw">
+    <h2 id="edTitle">Danh sách lớp</h2>
+    <div class="row">
+      <div><label class="f" for="cName">Tên lớp</label><input class="t" id="cName" placeholder="Ví dụ: 4A2"></div>
+      <div><label class="f" for="nTo">Số tổ (khi chưa ghi tổ)</label><select class="t" id="nTo"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+    </div>
+    <label class="f" for="list">Học sinh – mỗi dòng một bạn</label>
+    <p class="hint">Dán từ Excel cũng được. Muốn ghi tổ thì viết <code>Họ tên | số tổ</code>, ví dụ <code>Nguyễn Minh An | 2</code>. Không ghi tổ thì máy chia đều theo thứ tự.</p>
+    <textarea class="t" id="list" spellcheck="false" placeholder="Nguyễn Minh An | 1
+Trần Bảo Châu | 1
+Lê Gia Huy | 2
+Phạm Ngọc Hân | 2"></textarea>
+    <div class="hint" id="cCount"></div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnSaveC">Lưu lớp</button>
+        <button class="btn ghost" id="btnNewC">Thêm lớp khác</button>
+        <button class="btn danger sm" id="btnDelC">Xoá lớp này</button>
+        <button class="btn danger sm" id="btnResetPts">Xoá hết điểm của lớp</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="common.js?v=__V__"></script>
+<script>
+document.getElementById('nav').innerHTML = topNav('lop');
+const $ = id => document.getElementById(id);
+let cur = Classes.current(), range = 'week';
+function since() {
+  if (range === 'week') return Classes.weekStart();
+  if (range === 'month') { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); }
+  return 0;
+}
+function renderPick() {
+  const l = Classes.all();
+  $('clsPick').innerHTML = l.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('clsPick').parentElement.style.display = l.length > 1 ? '' : 'none';
+  if (cur) $('clsPick').value = cur.id;
+}
+function renderBoard() {
+  $('pBoard').style.display = cur ? '' : 'none';
+  if (!cur) return;
+  $('bTitle').textContent = 'Bảng xếp hạng lớp ' + cur.name;
+  const s = since(), rows = Classes.board(cur, s), tos = Classes.toBoard(cur, s);
+  $('toCards').innerHTML = tos.map(t => `<div style="background:${TO_COLORS[(t.to - 1) % TO_COLORS.length]}">Tổ ${t.to} <small>(${t.n} bạn)</small><b>${t.pts}</b>điểm</div>`).join('');
+  let rank = 0, prev = null;
+  $('board').innerHTML = `<tr><th>#</th><th>Học sinh</th><th>Tổ</th><th>Điểm</th><th>Lượt trả lời</th><th>Đúng ngay</th></tr>` + rows.map((r, i) => {
+    if (r.pts !== prev) { rank = i + 1; prev = r.pts; }
+    return `<tr><td><span class="rk ${r.pts > 0 && rank <= 3 ? 'g' + rank : ''}">${rank}</span></td><td><b>${esc(r.name)}</b></td><td>${r.to}</td><td><b>${r.pts}</b></td><td>${r.turns}</td><td>${r.turns ? Math.round(r.right / r.turns * 100) + '%' : '–'}</td></tr>`;
+  }).join('');
+}
+function renderWeak() {
+  const w = Stats.weak().slice(0, 40);
+  $('weak').innerHTML = w.length ? `<table class="tb"><tr><th>Môn</th><th>Câu hỏi</th><th>Đáp án</th><th>Sai / đúng</th></tr>${w.map(r => `<tr><td>${esc((subjectById(r.mon) || {}).name || r.mon)}</td><td>${r.img ? `<img src="${esc(r.img)}" alt="" style="height:36px;vertical-align:middle;border-radius:6px;margin-right:6px">` : ''}${esc(r.q)}${r.say ? ` <i>“${esc(r.say)}”</i>` : ''}</td><td><b>${esc(r.a)}</b></td><td><b style="color:#c0392b">${r.wrong}</b> / ${r.right}</td></tr>`).join('')}</table>
+    <div style="margin-top:10px" class="noprint">${SUBJECTS.filter(s => Stats.weak(s.id).length >= 3).map(s => `<a class="btn sm" style="margin:0 6px 6px 0" href="play.html?mon=${s.id}&bai=on-sai">Ôn ${esc(s.name)} (${Stats.weak(s.id).length})</a>`).join('')}</div>`
+    : '<p class="hint">Chưa có dữ liệu. Chơi vài lượt “Chém đáp án” là có.</p>';
+}
+function loadEditor() {
+  $('edTitle').textContent = cur ? 'Danh sách lớp ' + cur.name : 'Tạo lớp mới';
+  $('cName').value = cur ? cur.name : '';
+  $('list').value = cur ? cur.students.map(s => `${s.name} | ${s.to}`).join('\n') : '';
+  $('btnDelC').style.display = $('btnResetPts').style.display = cur ? '' : 'none';
+  count();
+}
+function count() {
+  const st = Classes.parse($('list').value, cur ? cur.students : [], +$('nTo').value);
+  const by = {}; st.forEach(s => by[s.to] = (by[s.to] || 0) + 1);
+  $('cCount').innerHTML = st.length ? `<span class="ok">${st.length} học sinh</span> · ${Object.keys(by).sort().map(t => `Tổ ${t}: ${by[t]}`).join(' · ')}` : '';
+}
+$('list').oninput = count; $('nTo').onchange = count;
+$('btnSaveC').onclick = () => {
+  const name = $('cName').value.trim(); if (!name) { alert('Nhập tên lớp.'); $('cName').focus(); return; }
+  const st = Classes.parse($('list').value, cur ? cur.students : [], +$('nTo').value);
+  if (!st.length) { alert('Chưa có học sinh nào.'); return; }
+  const c = cur ? { ...Classes.get(cur.id), name, students: st } : { id: uid(), name, students: st, log: [] };
+  Classes.put(c); Classes.setCurrent(c.id); cur = Classes.get(c.id);
+  renderAll(); const b = $('btnSaveC'); b.textContent = '✔ Đã lưu'; setTimeout(() => b.textContent = 'Lưu lớp', 1200);
+};
+$('btnNewC').onclick = () => { cur = null; loadEditor(); $('cName').focus(); };
+$('btnDelC').onclick = () => { if (cur && confirm(`Xoá lớp ${cur.name} cùng toàn bộ điểm?`)) { Classes.del(cur.id); cur = Classes.current(); renderAll(); } };
+$('btnResetPts').onclick = () => { if (cur && confirm(`Xoá hết điểm của lớp ${cur.name}? Danh sách học sinh vẫn giữ.`)) { const c = Classes.get(cur.id); c.log = []; c.resetAt = Date.now(); Classes.put(c); cur = c; renderAll(); } };
+$('clsPick').onchange = () => { Classes.setCurrent($('clsPick').value); cur = Classes.current(); renderAll(); };
+$('range').onclick = e => { const b = e.target.closest('button'); if (!b) return; range = b.dataset.v; [...$('range').children].forEach(x => x.classList.toggle('on', x === b)); renderBoard(); };
+$('btnPrint').onclick = () => print();
+$('btnCsv').onclick = () => {
+  const rows = Classes.board(cur, since());
+  const csv = '\ufeffHạng,Học sinh,Tổ,Điểm,Lượt,Đúng ngay\n' + rows.map((r, i) => [i + 1, '"' + r.name.replace(/"/g, '""') + '"', r.to, r.pts, r.turns, r.right].join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `diem-${cur.name}.csv`; a.click();
+};
+function renderAll() { cur = cur ? Classes.get(cur.id) || Classes.current() : Classes.current(); renderPick(); renderBoard(); renderWeak(); loadEditor(); }
+renderAll();
+addEventListener('gd-sync', () => { cur = Classes.current(); renderAll(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Làm bài về nhà – Giảng Dạy</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="site.css?v=__V__">
+</head>
+<body>
+<div class="wrap" style="max-width:520px;padding-top:40px;text-align:center">
+  <img src="img/icon.svg" alt="" style="width:80px">
+  <div class="panelw" style="margin-top:14px">
+    <h2>Làm bài về nhà</h2>
+    <p class="hint">Nhập mã bài cô giao (6 chữ cái/số).</p>
+    <form id="f"><input class="t" id="ma" maxlength="6" autocapitalize="characters" autocomplete="off" style="text-align:center;font-size:34px;letter-spacing:6px;margin-top:10px" placeholder="ABC123">
+    <div class="msg err" id="err"></div>
+    <button class="btn" style="margin-top:12px" type="submit">Vào làm bài ▸</button></form>
+  </div>
+</div>
+<script src="common.js?v=__V__"></script>
+<script>
+const $ = id => document.getElementById(id);
+const KP = { quiz: c => `play.html?hw=${c}`, sort: c => `board.html?kind=sort&hw=${c}`, pairs: c => `board.html?kind=pairs&hw=${c}` };
+async function go(code) {
+  code = code.trim().toUpperCase(); $('err').textContent = '';
+  if (!/^[A-Z0-9]{6}$/.test(code)) { $('err').textContent = 'Mã gồm 6 chữ cái hoặc số.'; return; }
+  $('err').innerHTML = '<span class="spin sm"></span>';
+  try { const a = await Cloud.call('GET', '/api/a/' + code, undefined, { noauth: true }); location.replace(KP[a.kind](code)); }
+  catch (e) { $('err').textContent = /404|Không tìm/.test(e.message) ? 'Không có bài với mã này, em kiểm tra lại nhé.' : e.message; }
+}
+$('f').onsubmit = e => { e.preventDefault(); go($('ma').value); };
+const m = new URLSearchParams(location.search).get('ma'); if (m) { $('ma').value = m; go(m); }
+</script>
+</body>
+</html>

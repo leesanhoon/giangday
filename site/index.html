@@ -5,38 +5,29 @@
 <script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Giảng Dạy – Trò chơi học tập lớp 4</title>
-<meta name="description" content="Trò chơi chém đáp án đúng cho lớp 4: Toán, Tiếng Việt, Tiếng Anh, Khoa học, Lịch sử và Địa lý, Đạo đức. Chơi bằng màn hình cảm ứng hoặc cử chỉ tay qua camera.">
+<meta name="description" content="Trò chơi học tập lớp 4: chém đáp án, phân loại, ghép đôi cho Toán, Tiếng Việt, Tiếng Anh, Khoa học, Lịch sử và Địa lý, Đạo đức. Chơi bằng màn hình cảm ứng hoặc cử chỉ tay qua camera.">
 <meta property="og:title" content="Giảng Dạy – Trò chơi học tập lớp 4">
-<meta property="og:description" content="Chém đáp án đúng bằng tay: chạm màn hình hoặc vung tay trước camera.">
+<meta property="og:description" content="Chém đáp án, phân loại, ghép đôi bằng tay: chạm màn hình hoặc cử chỉ trước camera.">
 <meta name="theme-color" content="#ff7a45">
 <link rel="icon" href="img/icon.svg">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="site.css?v=__V__">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./">
-    <img class="mark" src="img/icon.svg" alt="">
-    <div><h1>Giảng Dạy</h1><small>Trò chơi học tập · Lớp 4</small></div>
-  </a>
-  <nav>
-    <a class="btn ghost" href="soan.html"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>Soạn câu hỏi</a>
-    <button class="btn ghost" id="btnFs"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Toàn màn hình</button>
-  </nav>
-</header>
+<div id="nav"></div>
 <section class="hero">
-  <p>Chọn môn học. Câu hỏi hiện ở trên, các đáp án bay lên, học sinh <b>chém đáp án đúng</b> bằng tay: chạm vuốt trên màn hình cảm ứng, hoặc vung ngón tay trước camera.</p>
+  <p>Chọn môn và trò chơi. <b>Chém đáp án</b>: các đáp án bay lên, học sinh chém đáp án đúng. <b>Phân loại</b>: kéo thẻ vào đúng rổ. <b>Ghép đôi</b>: nối hai thẻ cùng cặp. Chơi bằng màn hình cảm ứng hoặc bằng tay trước camera.</p>
 </section>
 <main class="grid" id="grid"></main>
 <section class="howbox">
   <div>
-    <div><h3>Màn hình cảm ứng</h3><p>Học sinh lên bảng, vuốt ngón tay cắt qua đáp án đúng (chạm thẳng vào cũng được).</p></div>
-    <div><h3>Camera</h3><p>Đứng cách màn hình 1–2 m, giơ ngón trỏ lên và vung qua đáp án. Hình camera chỉ xử lý trên máy, không gửi đi đâu.</p></div>
-    <div><h3>Thi đua 2 đội</h3><p>Màn hình chia đôi, mỗi đội một nửa, cùng bộ câu hỏi. Đội nhiều điểm hơn thắng.</p></div>
-    <div><h3>Bộ đề của cô</h3><p>Vào <a href="soan.html">Soạn câu hỏi</a>, gõ mỗi dòng một câu: <i>câu hỏi | đáp án đúng | đáp án sai…</i></p></div>
+    <div><h3>Gọi tên, thi đua tổ</h3><p>Nhập danh sách lớp ở <a href="lop.html">Lớp học</a>. Khi chơi, máy quay tên chọn bạn lên bảng, cộng điểm vào bảng xếp hạng tuần.</p></div>
+    <div><h3>Ôn câu hay sai</h3><p>Máy nhớ câu cả lớp hay sai, lần sau hỏi lại nhiều hơn. Khi đủ 3 câu, môn đó có thêm bài “Ôn câu hay sai”.</p></div>
+    <div><h3>Bộ đề của cô</h3><p>Tự soạn ở <a href="soan.html">Soạn câu hỏi</a>, hoặc chụp trang sách để máy soạn giúp. Đăng nhập thì máy nào cũng có bộ đề.</p></div>
+    <div><h3>Bài về nhà</h3><p>Ở <a href="giao-bai.html">Giao bài về nhà</a>, tạo link/mã QR gửi phụ huynh. Học sinh làm trên điện thoại, cô xem điểm từng bạn.</p></div>
   </div>
 </section>
-<footer>giangday.tanninh.id.vn · Âm thanh: Kenney (CC0) · Nhận dạng bàn tay: MediaPipe (Apache-2.0)</footer>
+<footer>giangday.tanninh.id.vn · Âm thanh: Kenney (CC0) · Nhận dạng bàn tay: MediaPipe (Apache-2.0) · Hình minh hoạ: Twemoji (CC-BY 4.0) · Ảnh di tích: Wikimedia Commons (<a href="img/q/CREDITS.md">nguồn</a>)</footer>
 <script src="common.js?v=__V__"></script>
 <script src="banks/toan.js?v=__V__"></script>
 <script src="banks/tieng-viet.js?v=__V__"></script>
@@ -44,23 +35,42 @@
 <script src="banks/khoa-hoc.js?v=__V__"></script>
 <script src="banks/lich-su-dia-ly.js?v=__V__"></script>
 <script src="banks/dao-duc.js?v=__V__"></script>
+<script src="banks/hinh-tieng-anh.js?v=__V__"></script>
+<script src="banks/hinh-khoa-hoc.js?v=__V__"></script>
+<script src="banks/hinh-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/sort-toan.js?v=__V__"></script>
+<script src="banks/sort-tieng-viet.js?v=__V__"></script>
+<script src="banks/sort-tieng-anh.js?v=__V__"></script>
+<script src="banks/sort-khoa-hoc.js?v=__V__"></script>
+<script src="banks/sort-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/sort-dao-duc.js?v=__V__"></script>
+<script src="banks/pairs-toan.js?v=__V__"></script>
+<script src="banks/pairs-tieng-viet.js?v=__V__"></script>
+<script src="banks/pairs-tieng-anh.js?v=__V__"></script>
+<script src="banks/pairs-khoa-hoc.js?v=__V__"></script>
+<script src="banks/pairs-lich-su-dia-ly.js?v=__V__"></script>
+<script src="banks/pairs-dao-duc.js?v=__V__"></script>
 <script>
+document.getElementById('nav').innerHTML = topNav('home');
 const SAMPLE = { 'toan': ['7×8', '56', '3/4'], 'tieng-viet': ['Danh từ', 'chạy', 'đẹp'], 'tieng-anh': ['cat', 'dog', 'blue'], 'khoa-hoc': ['H₂O', '100°C', 'Nấm'], 'lich-su-dia-ly': ['Huế', 'Sa Pa', 'Hội An'], 'dao-duc': ['Ngoan', 'Lễ phép', 'Tốt'] };
-const grid = document.getElementById('grid');
-const mine = Custom.all();
-grid.innerHTML = SUBJECTS.map(s => {
-  const ls = lessonsOf(s.id), nCo = mine.filter(x => x.mon === s.id).length;
-  const sm = SAMPLE[s.id] || [];
-  const bubs = sm.map((t, i) => {
-    const size = [92, 74, 66][i], left = [62, 84, 80][i], top = [48, 28, 74][i];
-    return `<span class="bub" style="width:${size}px;height:${size}px;left:${left}%;top:${top}%;transform:translate(-50%,-50%);font-size:${size * 0.28}px;background:${i ? s.c1 : s.c2}">${esc(t)}</span>`;
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = SUBJECTS.map(s => {
+    const nq = lessonsOf(s.id).length, ns = setsOf('sort', s.id).length, np = setsOf('pairs', s.id).length;
+    const nCo = Custom.all().filter(x => x.mon === s.id).length;
+    const bubs = (SAMPLE[s.id] || []).map((t, i) => {
+      const size = [92, 74, 66][i], left = [62, 84, 80][i], top = [48, 28, 74][i];
+      return `<span class="bub" style="width:${size}px;height:${size}px;left:${left}%;top:${top}%;transform:translate(-50%,-50%);font-size:${size * 0.28}px;background:${i ? s.c1 : s.c2}">${esc(t)}</span>`;
+    }).join('');
+    const n = { quiz: nq, sort: ns, pairs: np };
+    return `<div class="card" data-mon="${s.id}">
+      <a href="${GAMES[0].url(s.id)}" class="art" style="background:linear-gradient(135deg,${s.c1},${s.c2})"><span class="sub">${esc(s.name)}</span>${bubs}</a>
+      <div class="body"><h2>${esc(s.game)}</h2><p>${esc(s.desc)}</p>
+      <div class="games">${GAMES.map((g, i) => n[g.id] ? `<a class="${i ? '' : 'main'}" style="${i ? 'color:' + s.c1 : 'background:' + s.c1}" href="${g.url(s.id)}">${g.name} <small>(${n[g.id]})</small></a>` : '').join('')}</div>
+      ${nCo ? `<div class="meta"><span>${nCo} bộ đề của cô</span></div>` : ''}</div></div>`;
   }).join('');
-  return `<a class="card" href="play.html?mon=${s.id}" data-mon="${s.id}">
-    <div class="art" style="background:linear-gradient(135deg,${s.c1},${s.c2})"><span class="sub">${esc(s.name)}</span>${bubs}</div>
-    <div class="body"><h2>${esc(s.game)}</h2><p>${esc(s.desc)}</p>
-    <div class="meta"><span>${ls.length - nCo} bài${nCo ? ` · ${nCo} bộ đề của cô` : ''}</span><span class="play" style="background:${s.c1}">Chơi ▸</span></div></div></a>`;
-}).join('');
-document.getElementById('btnFs').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); };
+}
+render(); addEventListener('gd-sync', render);
 </script>
 </body>
 </html>

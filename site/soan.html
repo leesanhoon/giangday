@@ -10,22 +10,32 @@
 <link rel="stylesheet" href="site.css?v=__V__">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./"><img class="mark" src="img/icon.svg" alt=""><div><h1>Soạn câu hỏi</h1><small>Bộ đề của cô · lưu ngay trên máy này</small></div></a>
-  <nav><a class="btn ghost" href="./">‹ Về trang chủ</a></nav>
-</header>
+<div id="nav"></div>
 <div class="wrap">
   <div class="panelw" id="editor">
     <h2 id="edTitle">Tạo bộ đề mới</h2>
+    <div class="tabs" id="kindTabs"><button data-v="quiz" class="on">Chém đáp án</button><button data-v="sort">Phân loại</button><button data-v="pairs">Ghép đôi</button></div>
     <div class="row">
       <div><label class="f" for="name">Tên bộ đề</label><input class="t" id="name" placeholder="Ví dụ: Ôn tập tuần 12 – Phân số"></div>
       <div><label class="f" for="mon">Môn</label><select class="t" id="mon"></select></div>
     </div>
-    <label class="f" for="text">Câu hỏi – mỗi dòng một câu</label>
-    <p class="hint">Viết theo mẫu: <code>Câu hỏi | đáp án đúng | đáp án sai 1 | đáp án sai 2 | đáp án sai 3</code>. Cần ít nhất 1 đáp án sai, tối đa 3. Đáp án nên ngắn (dưới 22 ký tự) để vừa bong bóng.</p>
-    <textarea class="t" id="text" spellcheck="false" placeholder="3/4 + 1/4 = ? | 1 | 4/8 | 3/16 | 2/4
-Thủ đô của nước ta là? | Hà Nội | Huế | Đà Nẵng | Cần Thơ
-Từ nào là động từ? | chạy | bàn | xanh | đẹp"></textarea>
+
+    <div class="box" id="aiBox">
+      <h3>Nhờ máy soạn giúp</h3>
+      <p class="hint">Chụp trang sách (hoặc dán đoạn bài học), máy sẽ soạn sẵn câu hỏi. Cô đọc lại, sửa nếu cần rồi lưu. <span id="aiNeed"></span></p>
+      <div class="row">
+        <div><label class="f" for="aiImg">Ảnh trang sách</label><input class="t" id="aiImg" type="file" accept="image/*" capture="environment"></div>
+        <div style="flex:none;min-width:0"><label class="f" for="aiN">Số câu</label><select class="t" id="aiN"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+      </div>
+      <label class="f" for="aiText">Hoặc dán nội dung bài học</label>
+      <textarea class="t" id="aiText" style="min-height:90px" maxlength="6000" placeholder="Dán đoạn văn, ghi chú bài học…"></textarea>
+      <div class="row" style="margin-top:10px"><div style="flex:none"><button class="btn" id="btnAi">✨ Soạn câu hỏi</button></div></div>
+      <div class="msg" id="aiMsg"></div>
+    </div>
+
+    <label class="f" for="text" id="textLab">Câu hỏi – mỗi dòng một câu</label>
+    <p class="hint" id="fmtHint"></p>
+    <textarea class="t" id="text" spellcheck="false"></textarea>
     <div class="errs" id="errs"></div>
     <div class="row" style="margin-top:12px">
       <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
@@ -36,11 +46,12 @@ Từ nào là động từ? | chạy | bàn | xanh | đẹp"></textarea>
       <div class="hint" id="count" style="text-align:right"></div>
     </div>
     <div class="preview" id="preview"></div>
+    <input type="file" id="qImgFile" accept="image/*" hidden>
   </div>
 
   <div class="panelw">
     <h2>Các bộ đề đã lưu</h2>
-    <p class="hint">Bộ đề hiện ngay trong môn đã chọn, có nhãn “của cô”. Dữ liệu lưu trong trình duyệt của máy này; muốn dùng ở máy trên lớp thì bấm <b>Tải về</b> rồi mở trang này trên máy kia và bấm <b>Nạp tệp</b>.</p>
+    <p class="hint" id="storeHint"></p>
     <div class="row" style="margin:10px 0">
       <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn ghost sm" id="btnExport">⬇ Tải về tất cả (.json)</button>
@@ -52,45 +63,111 @@ Từ nào là động từ? | chạy | bàn | xanh | đẹp"></textarea>
 </div>
 <script src="common.js?v=__V__"></script>
 <script>
+document.getElementById('nav').innerHTML = topNav('soan');
 const $ = id => document.getElementById(id);
-let editing = null;
+const P = new URLSearchParams(location.search);
+let editing = null, kind = P.get('kind') || 'quiz';
+let imgs = {}; // câu hỏi -> {img, credit?}
 $('mon').innerHTML = SUBJECTS.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
-const want = new URLSearchParams(location.search).get('mon'); if (want) $('mon').value = want;
+if (P.get('mon')) $('mon').value = P.get('mon');
 
+const FMT = {
+  quiz: { lab: 'Câu hỏi – mỗi dòng một câu', hint: 'Viết theo mẫu: <code>Câu hỏi | đáp án đúng | sai 1 | sai 2 | sai 3</code>. Cần ít nhất 1 đáp án sai, tối đa 3. Đáp án nên ngắn (dưới 22 ký tự). Muốn câu có ảnh: lưu xong bấm <b>Thêm ảnh</b> ở danh sách xem trước bên dưới.',
+    ph: '3/4 + 1/4 = ? | 1 | 4/8 | 3/16 | 2/4\nThủ đô của nước ta là? | Hà Nội | Huế | Đà Nẵng | Cần Thơ\nTừ nào là động từ? | chạy | bàn | xanh | đẹp' },
+  sort: { lab: 'Rổ và thẻ', hint: 'Dòng đầu ghi tên các rổ (2 hoặc 3): <code>Rổ: Danh từ | Động từ | Tính từ</code>. Mỗi dòng sau là một thẻ: <code>thẻ | tên rổ</code>. Nên có 8–16 thẻ.',
+    ph: 'Rổ: Danh từ | Động từ | Tính từ\nquyển vở | Danh từ\nchạy nhảy | Động từ\nxanh biếc | Tính từ' },
+  pairs: { lab: 'Các cặp – mỗi dòng một cặp', hint: 'Viết: <code>vế trái | vế phải</code>. Nên có 6–12 cặp, không có vế nào ghép được với 2 vế khác nhau.',
+    ph: 'cat | con mèo\ndog | con chó\n7 × 8 | 56' },
+};
+function setKind(k) {
+  kind = k; [...$('kindTabs').children].forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  $('textLab').textContent = FMT[k].lab; $('fmtHint').innerHTML = FMT[k].hint; $('text').placeholder = FMT[k].ph; check();
+}
+$('kindTabs').onclick = e => { const b = e.target.closest('button'); if (!b || editing) { if (b && editing && b.dataset.v !== kind) alert('Đang sửa một bộ đề. Bấm “Tạo mới” để soạn loại khác.'); return; } setKind(b.dataset.v); };
+
+function parsed() {
+  const t = $('text').value;
+  if (kind === 'sort') return Custom.parseSort(t);
+  if (kind === 'pairs') return Custom.parsePairs(t);
+  const r = Custom.parse(t); r.items.forEach(it => { if (imgs[it.q]) Object.assign(it, imgs[it.q]); }); return r;
+}
 function check() {
-  const { items, errors } = Custom.parse($('text').value);
-  $('errs').innerHTML = errors.map(e => `Dòng ${e.line}: ${esc(e.msg)}`).join('<br>');
-  $('count').innerHTML = items.length ? `<span class="ok">${items.length} câu hợp lệ</span>` : '';
-  $('preview').innerHTML = items.slice(0, 50).map((it, i) => `<div>${i + 1}. ${esc(it.q)} → <span class="a">${esc(it.a)}</span> · <span class="w">${it.w.map(esc).join(' · ')}</span></div>`).join('');
-  return { items, errors };
+  const r = parsed();
+  $('errs').innerHTML = r.errors.map(e => `Dòng ${e.line}: ${esc(e.msg)}`).join('<br>');
+  if (kind === 'quiz') {
+    $('count').innerHTML = r.items.length ? `<span class="ok">${r.items.length} câu hợp lệ</span>` : '';
+    $('preview').innerHTML = r.items.slice(0, 80).map((it, i) => `<div>${i + 1}. ${esc(it.q)} → <span class="a">${esc(it.a)}</span> · <span class="w">${it.w.map(esc).join(' · ')}</span>
+      <span class="pimg">${it.img ? `<img src="${esc(it.img)}" alt=""><button class="tiny" data-rm="${i}">Bỏ ảnh</button>` : `<button class="tiny" data-add="${i}">+ Thêm ảnh</button>`}</span></div>`).join('');
+  } else if (kind === 'sort') {
+    $('count').innerHTML = r.cards.length ? `<span class="ok">${r.bins.length} rổ · ${r.cards.length} thẻ</span>` : '';
+    $('preview').innerHTML = r.bins.map(b => `<div><b>${esc(b)}:</b> ${r.cards.filter(c => c[1] === b).map(c => esc(c[0])).join(' · ')}</div>`).join('');
+  } else {
+    $('count').innerHTML = r.pairs.length ? `<span class="ok">${r.pairs.length} cặp</span>` : '';
+    $('preview').innerHTML = r.pairs.map((p, i) => `<div>${i + 1}. ${esc(p[0])} ⟷ <span class="a">${esc(p[1])}</span></div>`).join('');
+  }
+  return r;
 }
 $('text').addEventListener('input', check);
+
+// ảnh cho từng câu
+let imgFor = null;
+$('preview').onclick = e => {
+  const a = e.target.dataset.add, rm = e.target.dataset.rm;
+  const items = parsed().items;
+  if (a !== undefined) { imgFor = items[+a].q; $('qImgFile').click(); }
+  if (rm !== undefined) { delete imgs[items[+rm].q]; check(); }
+};
+$('qImgFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !imgFor) return;
+  try {
+    let url;
+    if (Cloud.token) { const b = await shrinkImage(f, 900, 0.82); url = await Cloud.upload(b); }
+    else { const b = await shrinkImage(f, 480, 0.75); url = await blobToDataURL(b); }
+    imgs[imgFor] = { img: url }; check();
+  } catch (err) { alert(err.message); }
+};
+
 function save() {
-  const { items, errors } = check();
-  const name = $('name').value.trim();
+  const r = check(), name = $('name').value.trim();
   if (!name) { alert('Hãy đặt tên cho bộ đề.'); $('name').focus(); return null; }
-  if (!items.length) { alert('Chưa có câu hỏi hợp lệ nào.'); return null; }
-  if (errors.length && !confirm(`Có ${errors.length} dòng bị lỗi sẽ bị bỏ qua. Vẫn lưu?`)) return null;
-  const set = { id: editing || Date.now().toString(36), name, mon: $('mon').value, items, at: Date.now() };
+  const n = kind === 'quiz' ? r.items.length : kind === 'sort' ? r.cards.length : r.pairs.length;
+  if (!n) { alert('Chưa có nội dung hợp lệ.'); return null; }
+  if (kind === 'sort' && r.bins.some(b => !r.cards.some(c => c[1] === b))) { alert('Rổ nào cũng cần ít nhất 1 thẻ.'); return null; }
+  if (kind === 'pairs' && n < 3) { alert('Cần ít nhất 3 cặp.'); return null; }
+  if (r.errors.length && !confirm(`Có ${r.errors.length} dòng bị lỗi sẽ bị bỏ qua. Vẫn lưu?`)) return null;
+  const set = { id: editing || uid(), name, mon: $('mon').value, kind };
+  if (kind === 'quiz') set.items = r.items; else if (kind === 'sort') Object.assign(set, { bins: r.bins, cards: r.cards }); else set.pairs = r.pairs;
   Custom.put(set); editing = set.id; $('edTitle').textContent = 'Sửa bộ đề: ' + name; render();
   return set;
 }
+const playUrl = s => GAMES.find(g => g.id === (s.kind || 'quiz')).url(s.mon, `&bai=co:${s.id}`);
 $('btnSave').onclick = () => { if (save()) flash('Đã lưu!'); };
-$('btnPlay').onclick = () => { const s = save(); if (s) location.href = `play.html?mon=${s.mon}&bai=co:${s.id}`; };
-$('btnNew').onclick = () => { editing = null; $('name').value = ''; $('text').value = ''; $('edTitle').textContent = 'Tạo bộ đề mới'; check(); $('name').focus(); };
-function flash(t) { const b = $('btnSave'), o = b.textContent; b.textContent = '✔ ' + t; setTimeout(() => b.textContent = o, 1200); }
+$('btnPlay').onclick = () => { const s = save(); if (s) location.href = playUrl(s); };
+$('btnNew').onclick = () => { editing = null; imgs = {}; $('name').value = ''; $('text').value = ''; $('edTitle').textContent = 'Tạo bộ đề mới'; check(); $('name').focus(); };
+function flash(t) { const b = $('btnSave'), o = b.textContent; b.textContent = '✔ ' + t + (Cloud.token ? ' (đã lưu lên tài khoản)' : ''); setTimeout(() => b.textContent = o, 1600); }
 
+const KN = { quiz: 'Chém đáp án', sort: 'Phân loại', pairs: 'Ghép đôi' };
 function render() {
   const list = Custom.all();
+  $('storeHint').innerHTML = Cloud.token
+    ? `Đang đăng nhập <b>${esc(Cloud.user.name || Cloud.user.username)}</b>: bộ đề tự lưu lên tài khoản, mở ở máy nào cũng có.`
+    : 'Bộ đề đang lưu trong trình duyệt của máy này. <a href="tai-khoan.html">Đăng nhập</a> để máy nào cũng có, khỏi phải tải tệp về rồi nạp lại.';
   $('sets').innerHTML = list.length ? list.map(s => {
-    const sub = subjectById(s.mon) || {};
-    return `<div class="set"><b>${esc(s.name)}</b><span class="tag" style="background:${sub.c1 || '#999'}">${esc(sub.name || s.mon)}</span><span class="hint">${s.items.length} câu</span>
-      <div class="acts"><a class="btn sm" href="play.html?mon=${s.mon}&bai=co:${s.id}">▶ Chơi</a><button class="btn ghost sm" data-ed="${s.id}">Sửa</button><button class="btn danger sm" data-del="${s.id}">Xoá</button></div></div>`;
+    const sub = subjectById(s.mon) || {}, n = s.kind === 'sort' ? s.cards.length + ' thẻ' : s.kind === 'pairs' ? s.pairs.length + ' cặp' : s.items.length + ' câu';
+    return `<div class="set"><b>${esc(s.name)}</b><span class="tag" style="background:${sub.c1 || '#999'}">${esc(sub.name || s.mon)}</span><span class="hint">${KN[s.kind]} · ${n}</span>
+      <div class="acts"><a class="btn sm" href="${playUrl(s)}">▶ Chơi</a><a class="btn ghost sm" href="giao-bai.html?set=${s.id}">Giao về nhà</a><button class="btn ghost sm" data-ed="${s.id}">Sửa</button><button class="btn danger sm" data-del="${s.id}">Xoá</button></div></div>`;
   }).join('') : '<p class="hint">Chưa có bộ đề nào.</p>';
+  $('aiNeed').innerHTML = Cloud.token ? '' : '<b>Cần <a href="tai-khoan.html">đăng nhập</a> để dùng.</b>';
+}
+function edit(s) {
+  editing = s.id; setKind(s.kind || 'quiz'); $('name').value = s.name; $('mon').value = s.mon;
+  imgs = {}; if (s.kind === 'quiz' || !s.kind) s.items.forEach(it => { if (it.img) imgs[it.q] = { img: it.img, credit: it.credit }; });
+  $('text').value = s.kind === 'sort' ? Custom.toSortText(s) : s.kind === 'pairs' ? Custom.toPairsText(s) : Custom.toText(s.items);
+  $('edTitle').textContent = 'Sửa bộ đề: ' + s.name; check(); scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('sets').onclick = e => {
   const ed = e.target.dataset.ed, del = e.target.dataset.del;
-  if (ed) { const s = Custom.get(ed); editing = s.id; $('name').value = s.name; $('mon').value = s.mon; $('text').value = Custom.toText(s.items); $('edTitle').textContent = 'Sửa bộ đề: ' + s.name; check(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (ed) edit(Custom.get(ed));
   if (del) { const s = Custom.get(del); if (confirm(`Xoá bộ đề “${s.name}”?`)) { Custom.del(del); if (editing === del) $('btnNew').click(); render(); } }
 };
 $('btnExport').onclick = () => {
@@ -100,17 +177,53 @@ $('btnExport').onclick = () => {
 $('file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const txt = await f.text();
-    let sets;
-    if (f.name.endsWith('.txt')) { const { items } = Custom.parse(txt); sets = [{ id: Date.now().toString(36), name: f.name.replace(/\.txt$/, ''), mon: $('mon').value, items, at: Date.now() }]; }
+    const txt = await f.text(); let sets;
+    if (f.name.endsWith('.txt')) { const { items } = Custom.parse(txt); sets = [{ id: uid(), name: f.name.replace(/\.txt$/, ''), mon: $('mon').value, items, kind: 'quiz' }]; }
     else sets = JSON.parse(txt);
     if (!Array.isArray(sets)) throw 0;
-    let n = 0; for (const s of sets) if (s && s.name && Array.isArray(s.items) && s.items.length) { Custom.put({ id: s.id || Date.now().toString(36) + n, name: s.name, mon: s.mon || 'toan', items: s.items, at: s.at || Date.now() }); n++; }
+    let n = 0;
+    for (const s of sets) {
+      if (!s || !s.name) continue;
+      const k = s.kind || 'quiz';
+      if ((k === 'quiz' && Array.isArray(s.items) && s.items.length) || (k === 'sort' && Array.isArray(s.cards)) || (k === 'pairs' && Array.isArray(s.pairs))) { Custom.put({ ...s, id: s.id || uid(), kind: k, mon: s.mon || 'toan' }); n++; }
+    }
     alert(`Đã nạp ${n} bộ đề.`); render();
   } catch (err) { alert('Tệp không đúng định dạng.'); }
   e.target.value = '';
 };
+
+// ---------- máy soạn giúp ----------
+$('btnAi').onclick = async () => {
+  const msg = $('aiMsg');
+  if (!Cloud.token) { location.href = 'tai-khoan.html'; return; }
+  const f = $('aiImg').files[0], text = $('aiText').value.trim();
+  if (!f && text.length < 20) { msg.className = 'msg err'; msg.textContent = 'Chọn ảnh trang sách hoặc dán nội dung bài học (ít nhất vài câu).'; return; }
+  const body = { mon: $('mon').value, kind, n: +$('aiN').value };
+  if (kind === 'sort') body.n = Math.max(12, body.n); if (kind === 'pairs') body.n = Math.min(12, Math.max(6, body.n));
+  if (text) body.text = text;
+  $('btnAi').disabled = true; msg.className = 'msg'; msg.innerHTML = '<span class="spin sm"></span>Máy đang đọc bài và soạn câu hỏi, khoảng 30–90 giây…';
+  try {
+    if (f) body.image = await blobToDataURL(await shrinkImage(f, 1600, 0.85));
+    const t0 = Date.now(), r = await Cloud.call('POST', '/api/ai/questions', body);
+    const items = r.items || [];
+    let txt = '';
+    if (kind === 'quiz') txt = Custom.toText(items.map(it => ({ q: it.q, a: it.a, w: it.w || [] })));
+    else if (kind === 'sort' && items[0]) { txt = Custom.toSortText(items[0]); if (!$('name').value) $('name').value = items[0].name || ''; }
+    else if (kind === 'pairs' && items[0]) { txt = Custom.toPairsText(items[0]); if (!$('name').value) $('name').value = items[0].name || ''; }
+    if (!txt) throw new Error('Máy chưa soạn được, cô thử ảnh rõ hơn hoặc dán chữ.');
+    const cur = $('text').value.trim();
+    $('text').value = cur && kind === 'quiz' && confirm('Thêm vào sau các câu đang có? (Bấm Huỷ để thay hết)') ? cur + '\n' + txt : txt;
+    check();
+    msg.className = 'msg okm'; msg.textContent = `Xong sau ${Math.round((Date.now() - t0) / 1000)} giây. Cô đọc lại từng câu bên dưới, sửa nếu cần, đặt tên rồi bấm Lưu.`;
+    $('text').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { msg.className = 'msg err'; msg.textContent = e.message; }
+  $('btnAi').disabled = false;
+};
+
+setKind(kind);
+const want = P.get('edit'); if (want && Custom.get(want)) edit(Custom.get(want));
 render(); check();
+addEventListener('gd-sync', render);
 </script>
 </body>
 </html>

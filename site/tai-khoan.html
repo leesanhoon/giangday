@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tài khoản – Giảng Dạy</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="site.css?v=__V__">
+</head>
+<body>
+<div id="nav"></div>
+<div class="wrap" style="max-width:640px">
+  <div class="panelw" id="pOut">
+    <div class="tabs" id="tabs"><button data-v="login" class="on">Đăng nhập</button><button data-v="reg">Tạo tài khoản</button></div>
+    <p class="hint">Đăng nhập để bộ đề, danh sách lớp và điểm <b>tự có trên mọi máy</b> (máy ở nhà, máy trên lớp), và để giao bài về nhà, nhờ máy soạn câu hỏi.</p>
+    <form id="f" autocomplete="on">
+      <div id="rowName" class="hide"><label class="f" for="name">Tên hiển thị (học sinh sẽ thấy)</label><input class="t" id="name" maxlength="60" placeholder="Ví dụ: Cô Lan" autocomplete="name"></div>
+      <label class="f" for="user">Tên đăng nhập</label><input class="t" id="user" maxlength="32" autocomplete="username" autocapitalize="none" placeholder="chữ thường, không dấu, ví dụ: colan4a2">
+      <label class="f" for="pass">Mật khẩu</label><input class="t" id="pass" type="password" autocomplete="current-password" placeholder="ít nhất 6 ký tự">
+      <div class="msg err" id="err"></div>
+      <div class="row" style="margin-top:12px"><div style="flex:none"><button class="btn" id="btnGo" type="submit">Đăng nhập</button></div></div>
+    </form>
+  </div>
+  <div class="panelw hide" id="pIn">
+    <h2 id="hello"></h2>
+    <p class="hint" id="syncInfo"></p>
+    <div class="row" style="margin-top:10px"><div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="btnSync">Đồng bộ ngay</button>
+      <button class="btn ghost" id="btnOut">Đăng xuất</button>
+    </div></div>
+    <div class="msg" id="syncMsg"></div>
+    <div class="box">
+      <h3>Đổi mật khẩu</h3>
+      <div class="row"><div><input class="t" id="pOld" type="password" placeholder="Mật khẩu cũ" autocomplete="current-password"></div><div><input class="t" id="pNew" type="password" placeholder="Mật khẩu mới" autocomplete="new-password"></div><div style="flex:none"><button class="btn ghost sm" id="btnPw">Đổi</button></div></div>
+      <div class="msg" id="pwMsg"></div>
+    </div>
+    <p class="hint" style="margin-top:12px">Đăng xuất trên máy dùng chung ở lớp không làm mất dữ liệu: lần sau đăng nhập lại là có.</p>
+  </div>
+</div>
+<script src="common.js?v=__V__"></script>
+<script>
+const $ = id => document.getElementById(id);
+let mode = 'login';
+function nav() { $('nav').innerHTML = topNav('tk'); }
+function view() {
+  nav(); const u = Cloud.user;
+  $('pOut').classList.toggle('hide', !!u); $('pIn').classList.toggle('hide', !u);
+  if (u) {
+    $('hello').textContent = 'Xin chào, ' + (u.name || u.username);
+    const t = +localStorage.getItem('gd_last_sync');
+    $('syncInfo').innerHTML = `Tên đăng nhập: <b>${esc(u.username)}</b>. ${t ? 'Đồng bộ lần cuối: ' + new Date(t).toLocaleString('vi-VN') + '.' : ''} Mọi thay đổi tự lưu lên tài khoản sau vài giây.`;
+  }
+}
+$('tabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; mode = b.dataset.v;
+  [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
+  $('rowName').classList.toggle('hide', mode !== 'reg'); $('btnGo').textContent = mode === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập';
+  $('pass').autocomplete = mode === 'reg' ? 'new-password' : 'current-password'; $('err').textContent = '';
+};
+$('f').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = '';
+  const u = $('user').value.trim().toLowerCase(), p = $('pass').value, n = $('name').value.trim();
+  if (mode === 'reg' && !/^[a-z0-9_.]{3,32}$/.test(u)) { $('err').textContent = 'Tên đăng nhập 3–32 ký tự: chữ thường không dấu, số, dấu chấm hoặc gạch dưới.'; return; }
+  if (p.length < 6) { $('err').textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+  $('btnGo').disabled = true; $('btnGo').innerHTML = '<span class="spin sm"></span>Đang xử lý…';
+  try { if (mode === 'reg') await Cloud.register(u, p, n || u); else await Cloud.login(u, p); view(); $('syncMsg').className = 'msg okm'; $('syncMsg').textContent = 'Đã đăng nhập và đồng bộ dữ liệu trên máy này lên tài khoản.'; }
+  catch (err) { $('err').textContent = err.message; }
+  $('btnGo').disabled = false; $('btnGo').textContent = mode === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập';
+};
+$('btnSync').onclick = async () => {
+  $('syncMsg').className = 'msg'; $('syncMsg').innerHTML = '<span class="spin sm"></span>Đang đồng bộ…';
+  try { const r = await Cloud.sync(); view(); $('syncMsg').className = 'msg okm'; $('syncMsg').textContent = r.changed.length ? 'Đã tải dữ liệu mới về máy này.' : 'Dữ liệu đã khớp.'; }
+  catch (e) { $('syncMsg').className = 'msg err'; $('syncMsg').textContent = e.message; }
+};
+$('btnOut').onclick = () => { if (confirm('Đăng xuất khỏi máy này?')) { Cloud.logout(); view(); } };
+$('btnPw').onclick = async () => {
+  $('pwMsg').className = 'msg';
+  if ($('pNew').value.length < 6) { $('pwMsg').className = 'msg err'; $('pwMsg').textContent = 'Mật khẩu mới cần ít nhất 6 ký tự.'; return; }
+  try { await Cloud.call('POST', '/api/password', { old: $('pOld').value, new: $('pNew').value }); $('pwMsg').className = 'msg okm'; $('pwMsg').textContent = 'Đã đổi mật khẩu.'; $('pOld').value = $('pNew').value = ''; }
+  catch (e) { $('pwMsg').className = 'msg err'; $('pwMsg').textContent = e.message; }
+};
+view(); addEventListener('gd-sync', view);
+</script>
+</body>
+</html>
