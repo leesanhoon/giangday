@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol==='http:'&&location.hostname==='giangday.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soạn câu hỏi – Giảng Dạy</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="site.css?v=__V__">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img class="mark" src="img/icon.svg" alt=""><div><h1>Soạn câu hỏi</h1><small>Bộ đề của cô · lưu ngay trên máy này</small></div></a>
+  <nav><a class="btn ghost" href="./">‹ Về trang chủ</a></nav>
+</header>
+<div class="wrap">
+  <div class="panelw" id="editor">
+    <h2 id="edTitle">Tạo bộ đề mới</h2>
+    <div class="row">
+      <div><label class="f" for="name">Tên bộ đề</label><input class="t" id="name" placeholder="Ví dụ: Ôn tập tuần 12 – Phân số"></div>
+      <div><label class="f" for="mon">Môn</label><select class="t" id="mon"></select></div>
+    </div>
+    <label class="f" for="text">Câu hỏi – mỗi dòng một câu</label>
+    <p class="hint">Viết theo mẫu: <code>Câu hỏi | đáp án đúng | đáp án sai 1 | đáp án sai 2 | đáp án sai 3</code>. Cần ít nhất 1 đáp án sai, tối đa 3. Đáp án nên ngắn (dưới 22 ký tự) để vừa bong bóng.</p>
+    <textarea class="t" id="text" spellcheck="false" placeholder="3/4 + 1/4 = ? | 1 | 4/8 | 3/16 | 2/4
+Thủ đô của nước ta là? | Hà Nội | Huế | Đà Nẵng | Cần Thơ
+Từ nào là động từ? | chạy | bàn | xanh | đẹp"></textarea>
+    <div class="errs" id="errs"></div>
+    <div class="row" style="margin-top:12px">
+      <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnSave">💾 Lưu bộ đề</button>
+        <button class="btn ghost" id="btnPlay">▶ Lưu và chơi thử</button>
+        <button class="btn ghost" id="btnNew">Tạo mới</button>
+      </div>
+      <div class="hint" id="count" style="text-align:right"></div>
+    </div>
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <div class="panelw">
+    <h2>Các bộ đề đã lưu</h2>
+    <p class="hint">Bộ đề hiện ngay trong môn đã chọn, có nhãn “của cô”. Dữ liệu lưu trong trình duyệt của máy này; muốn dùng ở máy trên lớp thì bấm <b>Tải về</b> rồi mở trang này trên máy kia và bấm <b>Nạp tệp</b>.</p>
+    <div class="row" style="margin:10px 0">
+      <div style="flex:none;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="btnExport">⬇ Tải về tất cả (.json)</button>
+        <label class="btn ghost sm">⬆ Nạp tệp<input type="file" id="file" accept=".json,.txt" hidden></label>
+      </div>
+    </div>
+    <div class="sets" id="sets"></div>
+  </div>
+</div>
+<script src="common.js?v=__V__"></script>
+<script>
+const $ = id => document.getElementById(id);
+let editing = null;
+$('mon').innerHTML = SUBJECTS.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+const want = new URLSearchParams(location.search).get('mon'); if (want) $('mon').value = want;
+
+function check() {
+  const { items, errors } = Custom.parse($('text').value);
+  $('errs').innerHTML = errors.map(e => `Dòng ${e.line}: ${esc(e.msg)}`).join('<br>');
+  $('count').innerHTML = items.length ? `<span class="ok">${items.length} câu hợp lệ</span>` : '';
+  $('preview').innerHTML = items.slice(0, 50).map((it, i) => `<div>${i + 1}. ${esc(it.q)} → <span class="a">${esc(it.a)}</span> · <span class="w">${it.w.map(esc).join(' · ')}</span></div>`).join('');
+  return { items, errors };
+}
+$('text').addEventListener('input', check);
+function save() {
+  const { items, errors } = check();
+  const name = $('name').value.trim();
+  if (!name) { alert('Hãy đặt tên cho bộ đề.'); $('name').focus(); return null; }
+  if (!items.length) { alert('Chưa có câu hỏi hợp lệ nào.'); return null; }
+  if (errors.length && !confirm(`Có ${errors.length} dòng bị lỗi sẽ bị bỏ qua. Vẫn lưu?`)) return null;
+  const set = { id: editing || Date.now().toString(36), name, mon: $('mon').value, items, at: Date.now() };
+  Custom.put(set); editing = set.id; $('edTitle').textContent = 'Sửa bộ đề: ' + name; render();
+  return set;
+}
+$('btnSave').onclick = () => { if (save()) flash('Đã lưu!'); };
+$('btnPlay').onclick = () => { const s = save(); if (s) location.href = `play.html?mon=${s.mon}&bai=co:${s.id}`; };
+$('btnNew').onclick = () => { editing = null; $('name').value = ''; $('text').value = ''; $('edTitle').textContent = 'Tạo bộ đề mới'; check(); $('name').focus(); };
+function flash(t) { const b = $('btnSave'), o = b.textContent; b.textContent = '✔ ' + t; setTimeout(() => b.textContent = o, 1200); }
+
+function render() {
+  const list = Custom.all();
+  $('sets').innerHTML = list.length ? list.map(s => {
+    const sub = subjectById(s.mon) || {};
+    return `<div class="set"><b>${esc(s.name)}</b><span class="tag" style="background:${sub.c1 || '#999'}">${esc(sub.name || s.mon)}</span><span class="hint">${s.items.length} câu</span>
+      <div class="acts"><a class="btn sm" href="play.html?mon=${s.mon}&bai=co:${s.id}">▶ Chơi</a><button class="btn ghost sm" data-ed="${s.id}">Sửa</button><button class="btn danger sm" data-del="${s.id}">Xoá</button></div></div>`;
+  }).join('') : '<p class="hint">Chưa có bộ đề nào.</p>';
+}
+$('sets').onclick = e => {
+  const ed = e.target.dataset.ed, del = e.target.dataset.del;
+  if (ed) { const s = Custom.get(ed); editing = s.id; $('name').value = s.name; $('mon').value = s.mon; $('text').value = Custom.toText(s.items); $('edTitle').textContent = 'Sửa bộ đề: ' + s.name; check(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (del) { const s = Custom.get(del); if (confirm(`Xoá bộ đề “${s.name}”?`)) { Custom.del(del); if (editing === del) $('btnNew').click(); render(); } }
+};
+$('btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(Custom.all(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bo-de-giangday.json'; a.click();
+};
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const txt = await f.text();
+    let sets;
+    if (f.name.endsWith('.txt')) { const { items } = Custom.parse(txt); sets = [{ id: Date.now().toString(36), name: f.name.replace(/\.txt$/, ''), mon: $('mon').value, items, at: Date.now() }]; }
+    else sets = JSON.parse(txt);
+    if (!Array.isArray(sets)) throw 0;
+    let n = 0; for (const s of sets) if (s && s.name && Array.isArray(s.items) && s.items.length) { Custom.put({ id: s.id || Date.now().toString(36) + n, name: s.name, mon: s.mon || 'toan', items: s.items, at: s.at || Date.now() }); n++; }
+    alert(`Đã nạp ${n} bộ đề.`); render();
+  } catch (err) { alert('Tệp không đúng định dạng.'); }
+  e.target.value = '';
+};
+render(); check();
+</script>
+</body>
+</html>
