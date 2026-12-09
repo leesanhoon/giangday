@@ -60,13 +60,13 @@ function render() {
     const nCo = Custom.all().filter(x => x.mon === s.id).length;
     const bubs = (SAMPLE[s.id] || []).map((t, i) => {
       const size = [92, 74, 66][i], left = [62, 84, 80][i], top = [48, 28, 74][i];
-      return `<span class="bub" style="width:${size}px;height:${size}px;left:${left}%;top:${top}%;transform:translate(-50%,-50%);font-size:${size * 0.28}px;background:${i ? s.c1 : s.c2}">${esc(t)}</span>`;
+      return `<span class="bub${i ? '' : ' big'}" style="width:${size}px;height:${size}px;left:${left}%;top:${top}%;transform:translate(-50%,-50%);font-size:${size * 0.28}px">${esc(t)}</span>`;
     }).join('');
     const n = { quiz: nq, sort: ns, pairs: np };
-    return `<div class="card" data-mon="${s.id}">
+    return `<div class="card" data-mon="${s.id}" style="--c1:${s.c1};--c2:${s.c2}">
       <a href="${GAMES[0].url(s.id)}" class="art" style="background:linear-gradient(135deg,${s.c1},${s.c2})"><span class="sub">${esc(s.name)}</span>${bubs}</a>
       <div class="body"><h2>${esc(s.game)}</h2><p>${esc(s.desc)}</p>
-      <div class="games">${GAMES.map((g, i) => n[g.id] ? `<a class="${i ? '' : 'main'}" style="${i ? 'color:' + s.c1 : 'background:' + s.c1}" href="${g.url(s.id)}">${g.name} <small>(${n[g.id]})</small></a>` : '').join('')}</div>
+      <div class="games">${GAMES.map((g, i) => n[g.id] ? `<a class="${i ? '' : 'main'}" href="${g.url(s.id)}">${g.name} <small>(${n[g.id]})</small></a>` : '').join('')}</div>
       ${nCo ? `<div class="meta"><span>${nCo} bộ đề của cô</span></div>` : ''}</div></div>`;
   }).join('');
 }

@@ -19,13 +19,15 @@ a{color:inherit}
 .brand small{display:block;font-size:16px;color:var(--muted);font-weight:600}
 .top nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
 .hero{max-width:1180px;margin:0 auto;padding:8px 24px 0}
-.hero p{font-size:19px;color:var(--muted);max-width:760px}
+.hero p{font-size:19px;color:var(--muted);max-width:65ch;text-wrap:pretty}
 .grid{max-width:1180px;margin:0 auto;padding:22px 24px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px}
 .card{position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;text-decoration:none;background:var(--card);box-shadow:0 2px 0 var(--line),0 12px 30px rgba(60,30,0,.08);transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-4px);box-shadow:0 2px 0 var(--line),0 18px 36px rgba(60,30,0,.14)}
 .card .art{height:150px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .card .art .sub{position:absolute;left:18px;top:14px;background:rgba(255,255,255,.9);border-radius:999px;padding:2px 14px;font-weight:800;font-size:17px}
-.card .art .bub{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12),inset 6px 6px 0 rgba(255,255,255,.35)}
+.card .art .bub{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;font-weight:800;color:#fff;background:var(--d1);text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12),inset 6px 6px 0 rgba(255,255,255,.35)}
+.card .art .bub.big{background:var(--c2);color:var(--d2);text-shadow:0 2px 0 rgba(255,255,255,.45)}
+.card{--d1:color-mix(in srgb,var(--c1) 62%,#000);--d2:color-mix(in srgb,var(--c1) 45%,#000)}
 .card .body{padding:14px 20px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card h2{font-size:26px;line-height:1.1}
 .card p{color:var(--muted);font-size:16px;line-height:1.35}
@@ -35,7 +37,7 @@ a{color:inherit}
 .howbox{max-width:1180px;margin:0 auto 40px;padding:0 24px}
 .howbox>div{background:#fff;border-radius:22px;padding:18px 22px;box-shadow:0 2px 0 var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .howbox h3{font-size:19px}
-.howbox p{color:var(--muted);font-size:16px;line-height:1.4}
+.howbox p{color:var(--muted);font-size:16px;line-height:1.4;text-wrap:pretty}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:0 0 30px}
 
 /* ---------- trang soạn ---------- */
@@ -48,7 +50,7 @@ textarea.t{min-height:260px;font:500 16px/1.5 ui-monospace,Menlo,Consolas,monosp
 input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:#ffb02e}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1;min-width:200px}
-.hint{color:var(--muted);font-size:15px;line-height:1.45}
+.hint{color:var(--muted);font-size:15px;line-height:1.45;text-wrap:pretty}
 .hint code{background:#fff3df;border-radius:6px;padding:1px 6px;font-size:14px}
 .errs{margin-top:8px;color:#c0392b;font-size:15px}
 .ok{color:#1d9b62;font-weight:700}
@@ -69,13 +71,13 @@ input.t:focus,select.t:focus,textarea.t:focus{outline:none;border-color:#ffb02e}
 .top nav .dot{width:10px;height:10px;border-radius:50%;background:#c9bfd9;display:inline-block}
 .top nav .dot.in{background:#2fbf71}
 .card .games{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.card .games a{font-weight:800;font-size:15px;border-radius:12px;padding:3px 12px;text-decoration:none;border:2px solid currentColor}
-.card .games a.main{color:#fff!important;border-color:transparent}
+.card .games a{font-weight:800;font-size:15px;border-radius:12px;padding:3px 12px;text-decoration:none;border:2px solid currentColor;color:var(--d1)}
+.card .games a.main{color:#fff!important;background:var(--d1);border-color:transparent}
 .card{cursor:default}
 .tabs{display:inline-flex;gap:4px;background:#efe5d6;border-radius:16px;padding:4px;margin:2px 0 8px;flex-wrap:wrap}
 .tabs button{border:0;background:transparent;font:800 17px 'Baloo 2',sans-serif;padding:5px 16px;border-radius:12px;color:#5a4b78;cursor:pointer}
 .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 #e0d3bf}
-.box{border:2px dashed var(--line);border-radius:18px;padding:14px 16px;margin-top:12px;background:#fffdf9}
+.box{border:0;border-top:2px dashed var(--line);border-radius:0;padding:14px 0 4px;margin-top:16px;background:none}
 .box h3{font-size:19px;margin-bottom:4px}
 .msg{margin-top:8px;font-size:16px;font-weight:700}
 .msg.err{color:#c0392b}.msg.okm{color:#1d9b62}
